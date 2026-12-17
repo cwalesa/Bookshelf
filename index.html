@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My bookshelf</title>
+<meta name="theme-color" content="#12454f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bookshelf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#152326,#e7eef0);--muted:light-dark(#5b6b6f,#9aabaf);
+  --line:light-dark(#e2e8ea,#243236);--soft:light-dark(#eef4f5,#16211f);--card:light-dark(#ffffff,#121c1e);
+  --teal:#12454f;--teal2:#0c343c;--mist:#dcebee;--acc:#ff7a3d;--off:light-dark(#cbd4d6,#3a474b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.1}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+.top{background:var(--teal);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 20px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.hint{background:var(--soft);border-bottom:1px solid var(--line);padding:12px 0;font-size:15px}
+.hint .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.hint button{flex:none;min-height:40px;border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer}
+.backup{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.backup .btn{min-height:42px;font-size:15px}
+.top h1{font-size:clamp(32px,7vw,48px)}
+.count{margin:4px 0 14px;color:var(--mist)}
+.shelf{display:flex;align-items:flex-end;gap:3px;height:190px;padding:0 4px;border-bottom:10px solid #8a5a32;
+  box-shadow:0 6px 0 #6b4424;scroll-snap-type:x proximity}
+.spine{flex:none;width:34px;border-radius:3px 3px 1px 1px;color:#fff;border:0;padding:8px 0;cursor:pointer;
+  writing-mode:vertical-rl;font:600 12px/1.1 Inter,sans-serif;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 3px 0 0 rgba(255,255,255,.14),inset -3px 0 0 rgba(0,0,0,.18)}
+.spine.ghost{background:rgba(255,255,255,.12);cursor:default}
+.empty-note{color:var(--mist);margin:14px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;
+  border:2px solid transparent;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--acc);color:#1d0d03}
+.btn.light{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.plain{background:var(--soft);color:var(--ink)}
+.btn.dark{background:var(--teal);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:20px;height:20px}
+
+#scan{background:var(--soft);border-bottom:1px solid var(--line);padding:18px 0}
+#scan h2{font-size:24px;margin-bottom:6px}
+.scanhead{display:flex;gap:14px;align-items:flex-start}
+.thumbs{display:flex;gap:6px;flex:none}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.status{color:var(--muted);margin:0}
+.found{display:grid;gap:8px;margin:14px 0}
+.frow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.frow input[type=checkbox]{width:26px;height:26px;margin:9px;accent-color:var(--teal)}
+.ffields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.2fr);gap:6px}
+.ffields input,.ffields select,.field input,.field select,#q,#sort{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:light-dark(#fff1e9,#3a2418);color:light-dark(#9a3f10,#ffb48d);margin-top:4px}
+@media(max-width:640px){.ffields{grid-template-columns:minmax(0,1fr)}}
+
+.controls{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:10px;margin:20px 0 10px}
+.chips{display:flex;gap:8px;padding:4px 0 10px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip small{opacity:.7;margin-left:4px}
+.group{font-size:22px;margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.book{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.book .bar{width:12px;align-self:stretch;border-radius:3px;flex:none}
+.book .info{flex:1;cursor:pointer;background:none;border:0;text-align:left;padding:4px 0}
+.book h3{font-size:18px;font-weight:600}
+.book p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.stars{display:flex;flex:none}
+.stars button{width:38px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:var(--off);cursor:pointer;padding:0}
+.stars button.on{color:var(--acc)}
+@media(max-width:520px){.book{flex-wrap:wrap}.book .info{flex-basis:calc(100% - 30px)}.book .stars{margin-left:24px}.controls{grid-template-columns:minmax(0,1fr)}}
+.none{color:var(--muted);padding:30px 0;text-align:center}
+.msg{margin:10px 0;color:var(--muted);font-size:14px}
+
+dialog{border:0;border-radius:18px;padding:0;width:min(480px,calc(100% - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,20,24,.6)}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h2{font-size:26px}
+.field label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.drow{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:6px}
+.btn.warn{background:transparent;color:light-dark(#b3261e,#ff8a80);border-color:currentColor}
+footer{color:var(--muted);font-size:13px;padding:30px 0 40px}
+@media (prefers-reduced-motion:no-preference){.spine{transition:transform .15s}.spine:not(.ghost):hover{transform:translateY(6px)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>My bookshelf</h1>
+    <p class="count" id="count">Loading your library…</p>
+    <div class="shelf scroll" id="shelf" aria-label="Your books as a shelf"></div>
+    <p class="empty-note" id="emptyNote" hidden>Your shelf is empty. Take a photo of some book spines or covers to fill it.</p>
+    <div class="actions">
+      <label class="btn primary" for="photo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+        Add books from a photo
+      </label>
+      <input type="file" id="photo" accept="image/*" multiple hidden>
+      <button class="btn light" id="addManual" type="button">Add one by hand</button>
+    </div>
+  </div>
+</header>
+
+<div class="hint" id="installHint" hidden>
+  <div class="wrap">
+    <span>To use this like an app, tap the <strong>Share</strong> button in Safari, then <strong>Add to Home Screen</strong>. Do this before adding books. Books saved here in Safari don't carry over to the Home Screen app.</span>
+    <button type="button" id="hideHint">Got it</button>
+  </div>
+</div>
+
+<section id="scan" hidden>
+  <div class="wrap">
+    <div class="scanhead">
+      <div class="thumbs" id="thumbs"></div>
+      <div>
+        <h2 id="scanTitle">Reading your photo</h2>
+        <p class="status" id="scanStatus">Looking for titles on the spines and covers…</p>
+      </div>
+    </div>
+    <div class="found" id="found"></div>
+    <div class="actions" id="scanActions" hidden>
+      <button class="btn dark" id="addFound" type="button">Add books</button>
+      <button class="btn plain" id="cancelScan" type="button">Cancel</button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search titles or authors" aria-label="Search">
+    <select id="sort" aria-label="Sort by">
+      <option value="title">Title A–Z</option>
+      <option value="author">Author A–Z</option>
+      <option value="genre">By genre</option>
+      <option value="rating">Highest rated</option>
+      <option value="added">Recently added</option>
+    </select>
+  </div>
+  <div class="chips scroll" id="chips" role="group" aria-label="Filter by genre"></div>
+  <p class="msg" id="msg" hidden></p>
+  <div id="list"></div>
+  <footer id="foot">
+    <p>Tap a book to edit its title, author or genre. Tap a star to rate it; tap the same star again to clear.</p>
+    <p>Your books are saved on this phone only. Save a backup now and then, especially before getting a new phone.</p>
+    <div class="backup">
+      <button class="btn plain" id="saveBackup" type="button">Save a backup</button>
+      <label class="btn plain" for="restoreFile">Restore a backup</label>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+  </footer>
+</main>
+
+<dialog id="edit">
+  <form id="editForm" method="dialog">
+    <h2 id="editHead">Edit book</h2>
+    <div class="field"><label for="eTitle">Title</label><input id="eTitle" required autocomplete="off"></div>
+    <div class="field"><label for="eAuthor">Author</label><input id="eAuthor" autocomplete="off"></div>
+    <div class="field"><label for="eGenre">Genre</label><select id="eGenre"></select></div>
+    <div class="field"><label>Rating</label><div class="stars" id="eStars"></div></div>
+    <div class="drow">
+      <button class="btn warn" id="eDelete" type="button">Remove</button>
+      <span style="display:flex;gap:10px">
+        <button class="btn plain" id="eCancel" type="button">Cancel</button>
+        <button class="btn dark" id="eSave" type="submit">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+// Web address of the Apps Script photo reader (ends in /exec)
+const READER_URL='PASTE_APPS_SCRIPT_URL_HERE';
+const GENRES=['Fiction','Mystery & Thriller','Sci-Fi & Fantasy','Romance','Historical Fiction','Horror','Kids & Young Adult','Graphic Novels','Poetry','Biography & Memoir','History','Politics & Society','Science & Nature','Self-Help','Business & Money','Religion & Spirituality','Cooking & Food','Crafts & Hobbies','Sports & Outdoors','Travel','Art & Music','Reference & Education','Other'];
+const COLORS=['#7a2e2e','#2f4b6e','#3d5a3a','#8a5a1f','#4a3b63','#1f5f5f','#6b4226','#933d52','#33393b','#4f6a8f','#a0522d','#355c4d','#5d2f4f','#7b6a2a'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const color=b=>COLORS[hash(b.title+b.author)%COLORS.length];
+const tkey=t=>String(t||'').toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').trim();
+const akey=a=>{const first=String(a||'').split(/,|&|\band\b/)[0].trim();const p=first.split(/\s+/);return (p[p.length-1]||'~').toLowerCase()+' '+first.toLowerCase()};
+const newId=()=>(self.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+const norm=s=>tkey(s).replace(/[^a-z0-9]/g,'');
+
+let books=[],store=null,loaded=false;
+let sortBy='title',genre='All',query='';
+let pending=[],editing=null,editRating=0;
+
+/* ---------- storage (on this phone) ---------- */
+const LS='bookshelf-books-v1';
+function initStore(){
+  let saved=[];try{saved=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
+  books=Array.isArray(saved)?saved:[];loaded=true;
+  const save=async()=>{localStorage.setItem(LS,JSON.stringify(books))};
+  store={put:save,del:save};
+  try{navigator.storage?.persist?.()}catch(e){}
+  render();
+}
+function upsert(b){const i=books.findIndex(x=>x.id===b.id);if(i>=0)books[i]=b;else books.push(b);render();return store.put(b).catch(()=>showMsg('That change did not save. Your phone may be out of storage.'))}
+function remove(id){books=books.filter(b=>b.id!==id);render();return store.del(id).catch(()=>showMsg('That change did not save. Your phone may be out of storage.'))}
+function showMsg(t){const m=$('msg');m.textContent=t;m.hidden=false}
+
+/* ---------- rendering ---------- */
+function starsHTML(r,id){return [1,2,3,4,5].map(n=>`<button type="button" data-id="${esc(id)}" data-r="${n}" class="${n<=r?'on':''}" aria-label="${n} star${n>1?'s':''}" aria-pressed="${n===r}">★</button>`).join('')}
+function sorted(list){
+  const by={
+    title:(a,b)=>tkey(a.title).localeCompare(tkey(b.title)),
+    author:(a,b)=>akey(a.author).localeCompare(akey(b.author))||tkey(a.title).localeCompare(tkey(b.title)),
+    genre:(a,b)=>(a.genre||'Other').localeCompare(b.genre||'Other')||tkey(a.title).localeCompare(tkey(b.title)),
+    rating:(a,b)=>(b.rating||0)-(a.rating||0)||tkey(a.title).localeCompare(tkey(b.title)),
+    added:(a,b)=>(b.added||0)-(a.added||0)
+  };
+  return [...list].sort(by[sortBy]);
+}
+function groupOf(b){
+  if(sortBy==='title'){const c=tkey(b.title)[0]||'#';return /[a-z]/.test(c)?c.toUpperCase():'#'}
+  if(sortBy==='author'){const c=akey(b.author)[0];return /[a-z]/.test(c)?c.toUpperCase():'No author'}
+  if(sortBy==='genre')return b.genre||'Other';
+  if(sortBy==='rating')return b.rating?'★'.repeat(b.rating):'Not rated yet';
+  return null;
+}
+function render(){
+  if(!loaded)return;
+  const rated=books.filter(b=>b.rating).length;
+  $('count').textContent=books.length?`${books.length} book${books.length>1?'s':''} · ${rated} rated`:'No books yet';
+  const shelf=sorted(books).slice(0,60);
+  $('emptyNote').hidden=books.length>0;
+  $('shelf').innerHTML=books.length
+    ?shelf.map(b=>`<button class="spine" type="button" data-edit="${esc(b.id)}" style="background:${color(b)};height:${130+hash(b.title)%50}px" title="${esc(b.title)}">${esc(b.title)}</button>`).join('')
+    :Array.from({length:14},(_,i)=>`<span class="spine ghost" style="height:${120+(i*37)%60}px"></span>`).join('');
+  const counts={};books.forEach(b=>{const g=b.genre||'Other';counts[g]=(counts[g]||0)+1});
+  if(genre!=='All'&&!counts[genre])genre='All';
+  const gs=Object.keys(counts).sort();
+  $('chips').innerHTML=books.length?[['All',books.length],...gs.map(g=>[g,counts[g]])].map(([g,n])=>`<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${g===genre}">${esc(g)}<small>${n}</small></button>`).join(''):'';
+  const q=query.trim().toLowerCase();
+  const list=sorted(books.filter(b=>(genre==='All'||(b.genre||'Other')===genre)&&(!q||(b.title+' '+b.author).toLowerCase().includes(q))));
+  if(!books.length){$('list').innerHTML='';return}
+  if(!list.length){$('list').innerHTML='<p class="none">No books match.</p>';return}
+  let last=null,html='';
+  for(const b of list){
+    const g=groupOf(b);
+    if(g!==null&&g!==last){html+=`<h2 class="group">${esc(g)}</h2>`;last=g}
+    html+=`<article class="book"><span class="bar" style="background:${color(b)}"></span>
+      <button class="info" type="button" data-edit="${esc(b.id)}"><h3>${esc(b.title)}</h3><p>${esc(b.author||'Unknown author')} · ${esc(b.genre||'Other')}</p></button>
+      <div class="stars" role="group" aria-label="Rating for ${esc(b.title)}">${starsHTML(b.rating||0,b.id)}</div></article>`;
+  }
+  $('list').innerHTML=html;
+}
+
+/* ---------- list events ---------- */
+document.addEventListener('click',e=>{
+  const s=e.target.closest('.book .stars button');
+  if(s){const b=books.find(x=>x.id===s.dataset.id);if(!b)return;const r=+s.dataset.r;upsert({...b,rating:b.rating===r?0:r});return}
+  const ed=e.target.closest('[data-edit]');if(ed){openEdit(ed.dataset.edit);return}
+  const c=e.target.closest('.chip');if(c){genre=c.dataset.g;render()}
+});
+$('q').addEventListener('input',e=>{query=e.target.value;render()});
+$('sort').addEventListener('change',e=>{sortBy=e.target.value;try{localStorage.setItem('bookshelf-sort',sortBy)}catch(x){}render()});
+try{const s=localStorage.getItem('bookshelf-sort');if(s&&$('sort').querySelector(`option[value="${s}"]`)){sortBy=s;$('sort').value=s}}catch(x){}
+
+/* ---------- edit dialog ---------- */
+$('eGenre').innerHTML=GENRES.map(g=>`<option>${esc(g)}</option>`).join('');
+function paintEditStars(){$('eStars').innerHTML=starsHTML(editRating,'edit')}
+$('eStars').addEventListener('click',e=>{const s=e.target.closest('button');if(!s)return;const r=+s.dataset.r;editRating=editRating===r?0:r;paintEditStars()});
+function openEdit(id){
+  const b=id?books.find(x=>x.id===id):null;
+  editing=b?b.id:null;
+  $('editHead').textContent=b?'Edit book':'Add a book';
+  $('eTitle').value=b?b.title:'';$('eAuthor').value=b?b.author||'':'';$('eGenre').value=b?.genre||'Fiction';
+  editRating=b?.rating||0;paintEditStars();
+  $('eDelete').hidden=!b;$('eDelete').textContent='Remove';delete $('eDelete').dataset.armed;
+  $('edit').showModal();
+}
+$('addManual').addEventListener('click',()=>openEdit(null));
+$('eCancel').addEventListener('click',()=>$('edit').close());
+$('eDelete').addEventListener('click',e=>{
+  const btn=e.currentTarget;
+  if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent='Tap again to remove';return}
+  remove(editing);$('edit').close();
+});
+$('editForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const title=$('eTitle').value.trim();if(!title)return;
+  const old=editing?books.find(x=>x.id===editing):null;
+  upsert({...(old||{id:newId(),added:Date.now()}),title,author:$('eAuthor').value.trim(),genre:$('eGenre').value,rating:editRating});
+  $('edit').close();
+});
+
+/* ---------- photo scanning ---------- */
+async function shrink(f){
+  try{
+    const bm=await createImageBitmap(f);const s=Math.min(1,2000/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',0.86));
+  }catch(e){return f}
+}
+
+
+function blobToBase64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
+async function readPhoto(img){
+  if(!navigator.onLine)throw {code:'offline'};
+  const body=JSON.stringify({mime:img.type||'image/jpeg',image:await blobToBase64(img)});
+  // text/plain keeps the request "simple" so Apps Script accepts it from this site
+  const r=await fetch(READER_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+  const d=await r.json();
+  if(d.error)throw {code:d.error==='busy'?'busy':'failed'};
+  return d;
+}
+$('photo').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  $('scan').hidden=false;$('scanActions').hidden=true;$('found').innerHTML='';pending=[];
+  $('thumbs').innerHTML='';files.slice(0,3).forEach(f=>{const i=document.createElement('img');i.alt='';i.src=URL.createObjectURL(f);$('thumbs').appendChild(i)});
+  $('scanTitle').textContent='Reading your photo'+(files.length>1?'s':'');
+  $('scan').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!READER_URL||READER_URL.startsWith('PASTE')){$('scanStatus').textContent='Photo reading isn\'t set up yet. You can still add books by hand.';$('scanActions').hidden=false;$('addFound').hidden=true;return}
+  $('addFound').hidden=false;
+  for(let i=0;i<files.length;i++){
+    $('scanStatus').textContent=files.length>1?`Reading photo ${i+1} of ${files.length}…`:'Looking for titles on the spines and covers…';
+    try{
+      const img=await shrink(files[i]);
+      const res=await readPhoto(img);
+      for(const r of (res&&Array.isArray(res.books)?res.books:[])){
+        const title=String(r.title||'').trim();if(!title)continue;
+        if(pending.some(p=>norm(p.title)===norm(title)))continue;
+        const dup=books.some(b=>norm(b.title)===norm(title));
+        pending.push({title,author:String(r.author||'').trim(),genre:GENRES.includes(r.genre)?r.genre:'Other',unsure:!!r.unsure,dup,keep:!dup});
+      }
+    }catch(err){
+      showMsg(err?.code==='busy'?'The photo reader is busy right now. Wait a minute and try again.'
+        :err?.code==='offline'?'You\'re offline. Connect to the internet to read photos.'
+        :`Couldn't read photo ${i+1}. Try a closer, sharper picture.`);
+    }
+    drawFound();
+  }
+  $('scanStatus').textContent=pending.length?`Found ${pending.length} book${pending.length>1?'s':''}. Fix any misreads, untick any you don't want, then add them.`:'No readable titles found. Try a closer photo with the spines straight on and well lit.';
+  $('scanActions').hidden=false;updateAddBtn();
+});
+function drawFound(){
+  $('found').innerHTML=pending.map((p,i)=>`<div class="frow">
+    <input type="checkbox" data-i="${i}" ${p.keep?'checked':''} aria-label="Add ${esc(p.title)}">
+    <div><div class="ffields">
+      <input data-i="${i}" data-f="title" value="${esc(p.title)}" aria-label="Title">
+      <input data-i="${i}" data-f="author" value="${esc(p.author)}" placeholder="Author" aria-label="Author">
+      <select data-i="${i}" data-f="genre" aria-label="Genre">${GENRES.map(g=>`<option ${g===p.genre?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    </div>${p.dup?'<span class="tag">Already on your shelf</span> ':''}${p.unsure?'<span class="tag">Hard to read — check this one</span>':''}</div></div>`).join('');
+}
+$('found').addEventListener('input',e=>{const i=+e.target.dataset.i;const p=pending[i];if(!p)return;
+  if(e.target.type==='checkbox')p.keep=e.target.checked;else p[e.target.dataset.f]=e.target.value;updateAddBtn()});
+$('found').addEventListener('change',e=>{const i=+e.target.dataset.i;if(pending[i]&&e.target.tagName==='SELECT')pending[i].genre=e.target.value});
+function updateAddBtn(){const n=pending.filter(p=>p.keep&&p.title.trim()).length;$('addFound').textContent=n?`Add ${n} book${n>1?'s':''}`:'Add books';$('addFound').disabled=!n}
+function closeScan(){$('scan').hidden=true;pending=[];$('found').innerHTML='';$('thumbs').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src))}
+$('cancelScan').addEventListener('click',closeScan);
+$('addFound').addEventListener('click',async()=>{
+  const now=Date.now();
+  const add=pending.filter(p=>p.keep&&p.title.trim()).map((p,i)=>({id:newId(),title:p.title.trim(),author:p.author.trim(),genre:p.genre,rating:0,added:now+i}));
+  closeScan();
+  for(const b of add)await upsert(b);
+  showMsg(`Added ${add.length} book${add.length>1?'s':''}.`);
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------- backup ---------- */
+$('saveBackup').addEventListener('click',async()=>{
+  const data=JSON.stringify({app:'bookshelf',saved:new Date().toISOString(),books},null,1);
+  const d=new Date(),name=`Bookshelf backup ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const file=new File([data],name,{type:'application/json'});
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+});
+$('restoreFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.books;
+    if(!Array.isArray(list))throw 0;
+    let added=0;
+    for(const b of list){
+      if(!b||!b.title)continue;
+      const clean={id:String(b.id||newId()),title:String(b.title),author:String(b.author||''),genre:GENRES.includes(b.genre)?b.genre:'Other',rating:Math.max(0,Math.min(5,b.rating|0)),added:+b.added||Date.now()};
+      const i=books.findIndex(x=>x.id===clean.id||norm(x.title)===norm(clean.title));
+      if(i>=0)books[i]={...clean,id:books[i].id};else{books.push(clean);added++}
+    }
+    await store.put();render();showMsg(`Backup restored. ${added} new book${added===1?'':'s'} added.`);
+  }catch(err){showMsg('That file isn\'t a bookshelf backup.')}
+});
+
+/* ---------- install hint ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let hintOff=false;try{hintOff=localStorage.getItem('bookshelf-hint')==='off'}catch(e){}
+if(!standalone&&!hintOff&&/iPhone|iPad|Android/i.test(navigator.userAgent))$('installHint').hidden=false;
+$('hideHint').addEventListener('click',()=>{$('installHint').hidden=true;try{localStorage.setItem('bookshelf-hint','off')}catch(e){}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+initStore();
+}
+</script>
+</body>
+</html>
