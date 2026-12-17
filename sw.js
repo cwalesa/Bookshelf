@@ -1,6 +1,6 @@
 // Bookshelf service worker: tries the network first so updates show up,
 // and falls back to the saved copy when the phone is offline.
-const CACHE = 'bookshelf-v2';
+const CACHE = 'bookshelf-v3';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png'])).catch(() => {}));
